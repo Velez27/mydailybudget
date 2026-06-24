@@ -1,6 +1,10 @@
 package com.mydailybudget.ui.screens.export
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +70,7 @@ fun ExportContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val activityContext = remember(context) { context.findActivity() ?: context }
     val startDate by viewModel.startDate.collectAsStateWithLifecycle()
     val endDate by viewModel.endDate.collectAsStateWithLifecycle()
     val transactions by viewModel.transactions.collectAsStateWithLifecycle()
@@ -73,6 +78,7 @@ fun ExportContent(
     val totalExpenses by viewModel.totalExpenses.collectAsStateWithLifecycle()
     val pdfUri by viewModel.pdfUri.collectAsStateWithLifecycle()
     val isGenerating by viewModel.isGenerating.collectAsStateWithLifecycle()
+    val error by viewModel.error.collectAsStateWithLifecycle()
 
     var showStartPicker by remember { mutableStateOf(false) }
     var showEndPicker by remember { mutableStateOf(false) }
@@ -82,13 +88,27 @@ fun ExportContent(
 
     LaunchedEffect(pdfUri) {
         pdfUri?.let { uri ->
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "application/pdf"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            try {
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/pdf"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                val chooser = Intent.createChooser(shareIntent, "Share Report").apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                activityContext.startActivity(chooser)
+            } catch (e: Exception) {
+                Toast.makeText(activityContext, "Error: ${e.message}", Toast.LENGTH_LONG).show()
             }
-            context.startActivity(Intent.createChooser(intent, "Share Report"))
             viewModel.clearPdfUri()
+        }
+    }
+
+    LaunchedEffect(error) {
+        error?.let {
+            Toast.makeText(activityContext, it, Toast.LENGTH_LONG).show()
+            viewModel.clearError()
         }
     }
 
@@ -243,4 +263,13 @@ private fun SummaryRow(label: String, value: String, color: androidx.compose.ui.
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = color)
     }
+}
+
+private fun Context.findActivity(): Activity? {
+    var ctx = this
+    while (ctx is ContextWrapper) {
+        if (ctx is Activity) return ctx
+        ctx = ctx.baseContext
+    }
+    return null
 }

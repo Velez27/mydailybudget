@@ -2,6 +2,7 @@ package com.mydailybudget.ui.screens.export
 
 import android.app.Application
 import android.net.Uri
+import android.util.Log
 import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -43,6 +44,9 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
     private val _isGenerating = MutableStateFlow(false)
     val isGenerating: StateFlow<Boolean> = _isGenerating.asStateFlow()
 
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error.asStateFlow()
+
     val transactions: StateFlow<List<TransactionWithCategory>> =
         kotlinx.coroutines.flow.combine(_startDate, _endDate) { start, end ->
             Pair(
@@ -66,20 +70,28 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
 
     fun generateReport() {
         viewModelScope.launch(Dispatchers.IO) {
-            _isGenerating.value = true
-            val app = getApplication<Application>()
-            val file = PdfGenerator(app).generate(
-                transactions = transactions.value,
-                startDate = _startDate.value,
-                endDate = _endDate.value,
-                totalIncome = totalIncome.value,
-                totalExpenses = totalExpenses.value
-            )
-            val uri = FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", file)
-            _pdfUri.value = uri
-            _isGenerating.value = false
+            try {
+                _isGenerating.value = true
+                _error.value = null
+                val app = getApplication<Application>()
+                val file = PdfGenerator(app).generate(
+                    transactions = transactions.value,
+                    startDate = _startDate.value,
+                    endDate = _endDate.value,
+                    totalIncome = totalIncome.value,
+                    totalExpenses = totalExpenses.value
+                )
+                val uri = FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", file)
+                _pdfUri.value = uri
+            } catch (e: Exception) {
+                Log.e("ExportViewModel", "PDF generation failed", e)
+                _error.value = e.message ?: "Error generating PDF"
+            } finally {
+                _isGenerating.value = false
+            }
         }
     }
 
     fun clearPdfUri() { _pdfUri.value = null }
+    fun clearError() { _error.value = null }
 }
