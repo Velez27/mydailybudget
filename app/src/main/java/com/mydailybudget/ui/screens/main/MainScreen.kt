@@ -39,10 +39,13 @@ import com.mydailybudget.ui.components.AddTransactionSheet
 import com.mydailybudget.ui.components.BottomNavBar
 import com.mydailybudget.ui.components.BottomNavTab
 import com.mydailybudget.ui.screens.calendar.CalendarContent
+import com.mydailybudget.ui.screens.calendar.CalendarViewModel
 import com.mydailybudget.ui.screens.export.ExportContent
 import com.mydailybudget.ui.screens.home.HomeContent
 import com.mydailybudget.ui.screens.home.HomeViewModel
 import com.mydailybudget.ui.screens.statistics.StatisticsContent
+import com.mydailybudget.ui.screens.statistics.StatisticsViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,7 +56,11 @@ import androidx.compose.foundation.layout.size
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(viewModel: HomeViewModel) {
+fun MainScreen(
+    viewModel: HomeViewModel,
+    calendarViewModel: CalendarViewModel = viewModel(),
+    statisticsViewModel: StatisticsViewModel = viewModel()
+) {
     val language by viewModel.language.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val totalIncome by viewModel.totalIncome.collectAsStateWithLifecycle()
@@ -124,8 +131,15 @@ fun MainScreen(viewModel: HomeViewModel) {
                 onTransactionClick = { editingTransaction = it },
                 modifier = Modifier.padding(padding)
             )
-            BottomNavTab.CALENDAR -> CalendarContent(modifier = Modifier.padding(padding))
-            BottomNavTab.STATISTICS -> StatisticsContent(modifier = Modifier.padding(padding))
+            BottomNavTab.CALENDAR -> CalendarContent(
+                viewModel = calendarViewModel,
+                onTransactionClick = { editingTransaction = it },
+                modifier = Modifier.padding(padding)
+            )
+            BottomNavTab.STATISTICS -> StatisticsContent(
+                viewModel = statisticsViewModel,
+                modifier = Modifier.padding(padding)
+            )
             BottomNavTab.REPORTS -> ExportContent(modifier = Modifier.padding(padding))
         }
     }

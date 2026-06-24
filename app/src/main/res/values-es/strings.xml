@@ -47,6 +47,21 @@
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
 
+    <!-- Calendar -->
+    <string name="no_transactions_day">Sin transacciones para este día</string>
+
+    <!-- Statistics -->
+    <string name="stats_categories">Categorías</string>
+    <string name="stats_trends">Tendencias</string>
+    <string name="stats_budget">Presupuesto</string>
+    <string name="period_week">Semana</string>
+    <string name="period_month">Mes</string>
+    <string name="period_3months">3 meses</string>
+    <string name="period_year">Año</string>
+    <string name="total_expenses_label">Total gastos</string>
+    <string name="no_data_expenses">Sin datos de gastos para este período</string>
+    <string name="no_data_period">Sin datos para este período</string>
+
     <!-- General -->
     <string name="coming_soon">Próximamente</string>
 </resources>
