@@ -41,6 +41,7 @@ import com.mydailybudget.ui.components.BottomNavTab
 import com.mydailybudget.ui.screens.calendar.CalendarContent
 import com.mydailybudget.ui.screens.calendar.CalendarViewModel
 import com.mydailybudget.ui.screens.export.ExportContent
+import com.mydailybudget.ui.screens.export.ExportViewModel
 import com.mydailybudget.ui.screens.home.HomeContent
 import com.mydailybudget.ui.screens.home.HomeViewModel
 import com.mydailybudget.ui.screens.statistics.StatisticsContent
@@ -59,7 +60,8 @@ import androidx.compose.foundation.layout.size
 fun MainScreen(
     viewModel: HomeViewModel,
     calendarViewModel: CalendarViewModel = viewModel(),
-    statisticsViewModel: StatisticsViewModel = viewModel()
+    statisticsViewModel: StatisticsViewModel = viewModel(),
+    exportViewModel: ExportViewModel = viewModel()
 ) {
     val language by viewModel.language.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -140,7 +142,10 @@ fun MainScreen(
                 viewModel = statisticsViewModel,
                 modifier = Modifier.padding(padding)
             )
-            BottomNavTab.REPORTS -> ExportContent(modifier = Modifier.padding(padding))
+            BottomNavTab.REPORTS -> ExportContent(
+                viewModel = exportViewModel,
+                modifier = Modifier.padding(padding)
+            )
         }
     }
 

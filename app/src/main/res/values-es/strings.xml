@@ -62,6 +62,23 @@
     <string name="no_data_expenses">Sin datos de gastos para este período</string>
     <string name="no_data_period">Sin datos para este período</string>
 
+    <!-- Budget -->
+    <string name="budget_month_title">Presupuesto Mensual</string>
+    <string name="budget_total">Presupuesto</string>
+    <string name="budget_spent">Gastado</string>
+    <string name="budget_remaining">Restante</string>
+    <string name="tap_set_budget">Toca para definir presupuesto</string>
+    <string name="set_budget_title">Definir Presupuesto Mensual</string>
+
+    <!-- Export -->
+    <string name="export_description">Genera un reporte PDF de tus finanzas</string>
+    <string name="date_range">Rango de Fechas</string>
+    <string name="from_date">Desde</string>
+    <string name="to_date">Hasta</string>
+    <string name="report_preview">Vista Previa del Reporte</string>
+    <string name="transactions_count">transacciones</string>
+    <string name="generate_share_pdf">Generar y Compartir PDF</string>
+
     <!-- General -->
     <string name="coming_soon">Próximamente</string>
 </resources>

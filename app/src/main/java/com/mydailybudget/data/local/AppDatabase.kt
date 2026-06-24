@@ -6,9 +6,12 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.mydailybudget.data.local.dao.BudgetDao
 import com.mydailybudget.data.local.dao.CategoryDao
 import com.mydailybudget.data.local.dao.TransactionDao
+import com.mydailybudget.data.local.entity.BudgetEntity
 import com.mydailybudget.data.local.entity.CategoryEntity
 import com.mydailybudget.data.local.entity.TransactionEntity
 import com.mydailybudget.domain.model.TransactionType
@@ -22,18 +25,30 @@ class Converters {
 }
 
 @Database(
-    entities = [TransactionEntity::class, CategoryEntity::class],
-    version = 2,
+    entities = [TransactionEntity::class, CategoryEntity::class, BudgetEntity::class],
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
     abstract fun categoryDao(): CategoryDao
+    abstract fun budgetDao(): BudgetDao
 
     companion object {
         @Volatile
         private var INSTANCE: AppDatabase? = null
+
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS budgets (" +
+                    "categoryId INTEGER NOT NULL PRIMARY KEY, " +
+                    "monthlyAmount REAL NOT NULL, " +
+                    "createdAt INTEGER NOT NULL)"
+                )
+            }
+        }
 
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -42,6 +57,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "mydailybudget.db"
                 )
+                    .addMigrations(MIGRATION_2_3)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .addCallback(PrepopulateCallback())
                     .build()
