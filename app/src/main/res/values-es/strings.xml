@@ -1,0 +1,52 @@
+<resources>
+    <string name="app_name">Mi Presupuesto Diario</string>
+    <string name="splash_subtitle">Tu rastreador de finanzas personal</string>
+
+    <!-- Tabs -->
+    <string name="tab_home">Inicio</string>
+    <string name="tab_calendar">Calendario</string>
+    <string name="tab_statistics">Estadísticas</string>
+    <string name="tab_reports">Reportes</string>
+
+    <!-- Home -->
+    <string name="total_balance">Balance Total</string>
+    <string name="income">Ingresos</string>
+    <string name="expenses">Gastos</string>
+    <string name="latest_transactions">Últimas Transacciones</string>
+    <string name="view_all">Ver Todo</string>
+    <string name="no_transactions">Sin transacciones aún</string>
+    <string name="no_transactions_hint">Toca + para agregar tu primera transacción</string>
+
+    <!-- Add Transaction -->
+    <string name="add_transaction">Nueva Transacción</string>
+    <string name="expense">Gasto</string>
+    <string name="income_label">Ingreso</string>
+    <string name="amount">Monto</string>
+    <string name="category">Categoría</string>
+    <string name="description_optional">Descripción (opcional)</string>
+    <string name="description_hint_expense">¿En qué gastaste?</string>
+    <string name="description_hint_income">¿De dónde proviene?</string>
+    <string name="save">Guardar</string>
+    <string name="update">Actualizar</string>
+    <string name="confirm">Confirmar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="delete">Eliminar</string>
+    <string name="edit_transaction">Editar Transacción</string>
+    <string name="delete_transaction">Eliminar Transacción</string>
+    <string name="delete_transaction_confirm">¿Estás seguro de que quieres eliminar esta transacción?</string>
+    <string name="new_category">Nueva</string>
+    <string name="category_name">Nombre de categoría</string>
+    <string name="icon">Icono</string>
+    <string name="color">Color</string>
+
+    <!-- Settings -->
+    <string name="settings">Configuración</string>
+    <string name="language">Idioma</string>
+    <string name="theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+
+    <!-- General -->
+    <string name="coming_soon">Próximamente</string>
+</resources>
