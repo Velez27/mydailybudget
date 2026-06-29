@@ -10,12 +10,15 @@ import com.mydailybudget.data.local.AppDatabase
 import com.mydailybudget.data.local.entity.TransactionWithCategory
 import com.mydailybudget.data.repository.TransactionRepository
 import com.mydailybudget.domain.model.TransactionType
+import android.content.res.Configuration
+import com.mydailybudget.data.local.PreferencesManager
 import com.mydailybudget.util.PdfGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -30,6 +33,7 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
     private val repository = TransactionRepository(
         AppDatabase.getInstance(application).transactionDao()
     )
+    private val preferencesManager = PreferencesManager(application)
     private val zone = ZoneId.systemDefault()
 
     private val _startDate = MutableStateFlow(LocalDate.now().withDayOfMonth(1))
@@ -74,7 +78,12 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
                 _isGenerating.value = true
                 _error.value = null
                 val app = getApplication<Application>()
-                val file = PdfGenerator(app).generate(
+                val language = preferencesManager.language.first()
+                val locale = java.util.Locale.Builder().setLanguage(language).build()
+                val config = Configuration(app.resources.configuration)
+                config.setLocale(locale)
+                val localizedContext = app.createConfigurationContext(config)
+                val file = PdfGenerator(localizedContext).generate(
                     transactions = transactions.value,
                     startDate = _startDate.value,
                     endDate = _endDate.value,

@@ -2,7 +2,9 @@ package com.mydailybudget.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -82,7 +84,8 @@ fun AddTransactionSheet(
     onSave: (amount: Double, categoryId: Long, type: TransactionType, description: String, date: Long) -> Unit,
     onUpdate: ((id: Long, amount: Double, categoryId: Long, type: TransactionType, description: String, date: Long) -> Unit)? = null,
     onDelete: ((TransactionWithCategory) -> Unit)? = null,
-    onAddCategory: ((CategoryEntity) -> Unit)? = null
+    onAddCategory: ((CategoryEntity) -> Unit)? = null,
+    onUpdateCategory: ((CategoryEntity) -> Unit)? = null
 ) {
     val isEditing = editItem != null
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -94,6 +97,7 @@ fun AddTransactionSheet(
     var showDatePicker by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showAddCategory by remember { mutableStateOf(false) }
+    var editingCategory by remember { mutableStateOf<CategoryEntity?>(null) }
 
     val localizedContext = LocalContext.current
 
@@ -226,7 +230,8 @@ fun AddTransactionSheet(
             CategoryGrid(
                 categories = filteredCategories,
                 selectedId = selectedCategoryId,
-                onSelect = { selectedCategoryId = it }
+                onSelect = { selectedCategoryId = it },
+                onLongPress = { category -> editingCategory = category }
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -362,6 +367,17 @@ fun AddTransactionSheet(
             onSave = { category ->
                 onAddCategory(category)
                 showAddCategory = false
+            }
+        )
+    }
+
+    editingCategory?.let { category ->
+        EditCategoryNameDialog(
+            currentName = category.name,
+            onDismiss = { editingCategory = null },
+            onSave = { newName ->
+                onUpdateCategory?.invoke(category.copy(name = newName))
+                editingCategory = null
             }
         )
     }
@@ -508,10 +524,44 @@ private fun ColorSelector(
 }
 
 @Composable
+private fun EditCategoryNameDialog(
+    currentName: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit
+) {
+    var name by remember { mutableStateOf(currentName) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.edit_category)) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.category_name)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { if (name.isNotBlank()) onSave(name.trim()) },
+                enabled = name.isNotBlank() && name.trim() != currentName
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+}
+
+@Composable
 private fun CategoryGrid(
     categories: List<CategoryEntity>,
     selectedId: Long,
-    onSelect: (Long) -> Unit
+    onSelect: (Long) -> Unit,
+    onLongPress: (CategoryEntity) -> Unit = {}
 ) {
     val columns = 5
     categories.chunked(columns).forEach { row ->
@@ -523,7 +573,8 @@ private fun CategoryGrid(
                 CategoryItem(
                     category = category,
                     isSelected = category.id == selectedId,
-                    onClick = { onSelect(category.id) }
+                    onClick = { onSelect(category.id) },
+                    onLongClick = { onLongPress(category) }
                 )
             }
             repeat(columns - row.size) {
@@ -534,11 +585,13 @@ private fun CategoryGrid(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CategoryItem(
     category: CategoryEntity,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLongClick: () -> Unit = {}
 ) {
     val color = try {
         Color(android.graphics.Color.parseColor(category.colorHex))
@@ -551,7 +604,7 @@ private fun CategoryItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .width(64.dp)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(4.dp)
     ) {
         Box(

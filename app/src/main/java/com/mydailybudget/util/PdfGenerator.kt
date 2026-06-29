@@ -3,6 +3,7 @@ package com.mydailybudget.util
 import android.content.Context
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
+import com.mydailybudget.R
 import com.mydailybudget.data.local.entity.TransactionWithCategory
 import com.mydailybudget.domain.model.TransactionType
 import java.io.File
@@ -18,7 +19,6 @@ class PdfGenerator(private val context: Context) {
     private val pageWidth = 595
     private val pageHeight = 842
     private val margin = 40f
-    private val contentWidth = pageWidth - 2 * margin
 
     private val titlePaint = Paint().apply { textSize = 18f; isFakeBoldText = true; isAntiAlias = true }
     private val subtitlePaint = Paint().apply { textSize = 13f; isAntiAlias = true }
@@ -40,6 +40,15 @@ class PdfGenerator(private val context: Context) {
         val periodFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy")
         val sorted = transactions.sortedByDescending { it.transaction.date }
 
+        val strTitle = context.getString(R.string.app_name)
+        val strIncome = context.getString(R.string.pdf_income)
+        val strExpenses = context.getString(R.string.pdf_expenses)
+        val strColDate = context.getString(R.string.pdf_col_date)
+        val strColCategory = context.getString(R.string.pdf_col_category)
+        val strColDescription = context.getString(R.string.pdf_col_description)
+        val strColAmount = context.getString(R.string.pdf_col_amount)
+        val strFooter = context.getString(R.string.pdf_footer, sorted.size)
+
         var pageNumber = 1
         var pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
         var page = document.startPage(pageInfo)
@@ -47,7 +56,7 @@ class PdfGenerator(private val context: Context) {
         var y = margin
 
         // Header
-        canvas.drawText("My Daily Budget", margin, y + 18f, titlePaint)
+        canvas.drawText(strTitle, margin, y + 18f, titlePaint)
         y += 30f
         canvas.drawText("${startDate.format(periodFormatter)} — ${endDate.format(periodFormatter)}", margin, y + 13f, subtitlePaint)
         y += 28f
@@ -55,22 +64,22 @@ class PdfGenerator(private val context: Context) {
         y += 20f
 
         // Summary
-        canvas.drawText("Ingresos / Income:", margin, y + 12f, bodyPaint.also { it.isFakeBoldText = true })
+        bodyPaint.isFakeBoldText = true
+        canvas.drawText("$strIncome:", margin, y + 12f, bodyPaint)
         canvas.drawText(totalIncome.toCurrency(), margin + 200f, y + 12f, greenPaint)
         y += 18f
-        canvas.drawText("Gastos / Expenses:", margin, y + 12f, bodyPaint)
+        canvas.drawText("$strExpenses:", margin, y + 12f, bodyPaint)
         canvas.drawText(totalExpenses.toCurrency(), margin + 200f, y + 12f, redPaint)
         y += 18f
         val balance = totalIncome - totalExpenses
         canvas.drawText("Balance:", margin, y + 12f, bodyPaint)
-        val balancePaint = if (balance >= 0) greenPaint else redPaint
-        canvas.drawText(balance.toCurrency(), margin + 200f, y + 12f, balancePaint)
+        canvas.drawText(balance.toCurrency(), margin + 200f, y + 12f, if (balance >= 0) greenPaint else redPaint)
         bodyPaint.isFakeBoldText = false
         y += 28f
         canvas.drawLine(margin, y, pageWidth - margin, y, linePaint)
         y += 20f
 
-        // Table header
+        // Table
         val colDate = margin
         val colCategory = margin + 75f
         val colDescription = margin + 185f
@@ -78,10 +87,10 @@ class PdfGenerator(private val context: Context) {
 
         fun drawTableHeader(c: android.graphics.Canvas, startY: Float): Float {
             var hy = startY
-            c.drawText("Fecha", colDate, hy + 10f, headerPaint)
-            c.drawText("Categoría", colCategory, hy + 10f, headerPaint)
-            c.drawText("Descripción", colDescription, hy + 10f, headerPaint)
-            c.drawText("Monto", colAmount, hy + 10f, headerPaint)
+            c.drawText(strColDate, colDate, hy + 10f, headerPaint)
+            c.drawText(strColCategory, colCategory, hy + 10f, headerPaint)
+            c.drawText(strColDescription, colDescription, hy + 10f, headerPaint)
+            c.drawText(strColAmount, colAmount, hy + 10f, headerPaint)
             hy += 16f
             c.drawLine(margin, hy, pageWidth - margin, hy, linePaint)
             hy += 8f
@@ -90,7 +99,8 @@ class PdfGenerator(private val context: Context) {
 
         y = drawTableHeader(canvas, y)
 
-        // Transaction rows
+        val rowLinePaint = Paint().apply { strokeWidth = 0.3f; color = android.graphics.Color.parseColor("#E0E0E0") }
+
         for (txn in sorted) {
             if (y + 18f > pageHeight - margin) {
                 document.finishPage(page)
@@ -121,7 +131,7 @@ class PdfGenerator(private val context: Context) {
             canvas.drawText(amountStr, colAmount, y + 10f, amountPaint)
 
             y += 16f
-            canvas.drawLine(margin, y, pageWidth - margin, y, Paint().apply { strokeWidth = 0.3f; color = android.graphics.Color.parseColor("#E0E0E0") })
+            canvas.drawLine(margin, y, pageWidth - margin, y, rowLinePaint)
             y += 4f
         }
 
@@ -131,7 +141,7 @@ class PdfGenerator(private val context: Context) {
             canvas.drawLine(margin, y, pageWidth - margin, y, linePaint)
             y += 14f
             val footerPaint = Paint().apply { textSize = 8f; isAntiAlias = true; color = android.graphics.Color.GRAY }
-            canvas.drawText("Generated by My Daily Budget • ${sorted.size} transactions", margin, y + 8f, footerPaint)
+            canvas.drawText(strFooter, margin, y + 8f, footerPaint)
         }
 
         document.finishPage(page)

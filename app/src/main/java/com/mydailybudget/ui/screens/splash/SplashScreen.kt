@@ -48,7 +48,7 @@ fun SplashScreen(onFinished: () -> Unit) {
 
     LaunchedEffect(Unit) {
         startAnimation = true
-        delay(2000L)
+        delay(1200L)
         onFinished()
     }
 

@@ -79,6 +79,25 @@
     <string name="transactions_count">transacciones</string>
     <string name="generate_share_pdf">Generar y Compartir PDF</string>
 
+    <!-- PDF Report -->
+    <string name="pdf_income">Ingresos</string>
+    <string name="pdf_expenses">Gastos</string>
+    <string name="pdf_col_date">Fecha</string>
+    <string name="pdf_col_category">Categoría</string>
+    <string name="pdf_col_description">Descripción</string>
+    <string name="pdf_col_amount">Monto</string>
+    <string name="pdf_footer">Generado por Mi Presupuesto Diario • %d transacciones</string>
+
+    <!-- Categories -->
+    <string name="edit_category">Editar Categoría</string>
+
+    <!-- Reminders -->
+    <string name="reminder_title">Recordatorio Diario</string>
+    <string name="reminder_time">Hora del recordatorio</string>
+    <string name="reminder_message_label">Mensaje</string>
+    <string name="reminder_default_message">¡No olvides registrar tus gastos de hoy!</string>
+    <string name="reminder_channel_name">Recordatorios de Gastos</string>
+
     <!-- General -->
     <string name="coming_soon">Próximamente</string>
 </resources>

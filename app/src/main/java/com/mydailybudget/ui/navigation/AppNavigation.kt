@@ -11,7 +11,8 @@ import com.mydailybudget.ui.screens.splash.SplashScreen
 @Composable
 fun AppNavigation(
     navController: NavHostController,
-    homeViewModel: HomeViewModel
+    homeViewModel: HomeViewModel,
+    onRequestNotificationPermission: () -> Unit = {}
 ) {
     NavHost(
         navController = navController,
@@ -27,7 +28,10 @@ fun AppNavigation(
             )
         }
         composable(Screen.Main.route) {
-            MainScreen(viewModel = homeViewModel)
+            MainScreen(
+                viewModel = homeViewModel,
+                onRequestNotificationPermission = onRequestNotificationPermission
+            )
         }
     }
 }

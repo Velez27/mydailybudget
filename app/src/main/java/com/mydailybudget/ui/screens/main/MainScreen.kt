@@ -7,8 +7,18 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -19,6 +29,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -28,6 +39,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +72,7 @@ import androidx.compose.foundation.layout.size
 @Composable
 fun MainScreen(
     viewModel: HomeViewModel,
+    onRequestNotificationPermission: () -> Unit = {},
     calendarViewModel: CalendarViewModel = viewModel(),
     statisticsViewModel: StatisticsViewModel = viewModel(),
     exportViewModel: ExportViewModel = viewModel()
@@ -156,7 +170,8 @@ fun MainScreen(
             onSave = { amount, categoryId, type, description, date ->
                 viewModel.addTransaction(amount, categoryId, type, description, date)
             },
-            onAddCategory = { viewModel.addCategory(it) }
+            onAddCategory = { viewModel.addCategory(it) },
+            onUpdateCategory = { viewModel.updateCategory(it) }
         )
     }
 
@@ -172,16 +187,19 @@ fun MainScreen(
             onDelete = { txn ->
                 viewModel.deleteTransaction(txn.transaction)
             },
-            onAddCategory = { viewModel.addCategory(it) }
+            onAddCategory = { viewModel.addCategory(it) },
+            onUpdateCategory = { viewModel.updateCategory(it) }
         )
     }
 
     if (showSettings) {
         SettingsBottomSheet(
+            viewModel = viewModel,
             language = language,
             themeMode = themeMode,
             onLanguageChange = { viewModel.setLanguage(it) },
             onThemeModeChange = { viewModel.setThemeMode(it) },
+            onRequestNotificationPermission = onRequestNotificationPermission,
             onDismiss = { showSettings = false }
         )
     }
@@ -190,14 +208,24 @@ fun MainScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsBottomSheet(
+    viewModel: HomeViewModel,
     language: String,
     themeMode: ThemeMode,
     onLanguageChange: (String) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onRequestNotificationPermission: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val localizedContext = LocalContext.current
+
+    val reminderEnabled by viewModel.reminderEnabled.collectAsStateWithLifecycle()
+    val reminderHour by viewModel.reminderHour.collectAsStateWithLifecycle()
+    val reminderMinute by viewModel.reminderMinute.collectAsStateWithLifecycle()
+    val reminderMessage by viewModel.reminderMessage.collectAsStateWithLifecycle()
+
+    var showTimePicker by remember { mutableStateOf(false) }
+    var showMessageEdit by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -208,6 +236,7 @@ private fun SettingsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp)
         ) {
@@ -220,82 +249,156 @@ private fun SettingsBottomSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Text(
-                text = stringResource(R.string.language),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            // Language
+            Text(stringResource(R.string.language), style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = language == "en",
-                    onClick = { onLanguageChange("en") },
-                    label = { Text("English") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                )
-                FilterChip(
-                    selected = language == "es",
-                    onClick = { onLanguageChange("es") },
-                    label = { Text("Español") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                )
+                FilterChip(selected = language == "en", onClick = { onLanguageChange("en") }, label = { Text("English") },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary))
+                FilterChip(selected = language == "es", onClick = { onLanguageChange("es") }, label = { Text("Español") },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary))
             }
 
             Spacer(modifier = Modifier.height(20.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = stringResource(R.string.theme),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            // Theme
+            Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = themeMode == ThemeMode.SYSTEM,
-                    onClick = { onThemeModeChange(ThemeMode.SYSTEM) },
-                    label = { Text(stringResource(R.string.theme_system)) },
-                    leadingIcon = {
-                        Icon(Icons.Rounded.PhoneAndroid, contentDescription = null, modifier = Modifier.size(16.dp))
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                    )
+                FilterChip(selected = themeMode == ThemeMode.SYSTEM, onClick = { onThemeModeChange(ThemeMode.SYSTEM) }, label = { Text(stringResource(R.string.theme_system)) },
+                    leadingIcon = { Icon(Icons.Rounded.PhoneAndroid, null, Modifier.size(16.dp)) },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary))
+                FilterChip(selected = themeMode == ThemeMode.LIGHT, onClick = { onThemeModeChange(ThemeMode.LIGHT) }, label = { Text(stringResource(R.string.theme_light)) },
+                    leadingIcon = { Icon(Icons.Rounded.LightMode, null, Modifier.size(16.dp)) },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary))
+                FilterChip(selected = themeMode == ThemeMode.DARK, onClick = { onThemeModeChange(ThemeMode.DARK) }, label = { Text(stringResource(R.string.theme_dark)) },
+                    leadingIcon = { Icon(Icons.Rounded.DarkMode, null, Modifier.size(16.dp)) },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary))
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Reminders
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(R.string.reminder_title), style = MaterialTheme.typography.titleMedium)
+                Switch(
+                    checked = reminderEnabled,
+                    onCheckedChange = { enabled ->
+                        if (enabled) {
+                            onRequestNotificationPermission()
+                        } else {
+                            viewModel.setReminderEnabled(false)
+                        }
+                    }
                 )
-                FilterChip(
-                    selected = themeMode == ThemeMode.LIGHT,
-                    onClick = { onThemeModeChange(ThemeMode.LIGHT) },
-                    label = { Text(stringResource(R.string.theme_light)) },
-                    leadingIcon = {
-                        Icon(Icons.Rounded.LightMode, contentDescription = null, modifier = Modifier.size(16.dp))
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+            }
+
+            if (reminderEnabled) {
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Time
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { showTimePicker = true }
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(stringResource(R.string.reminder_time), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        String.format(java.util.Locale.getDefault(), "%02d:%02d", reminderHour, reminderMinute),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
                     )
-                )
-                FilterChip(
-                    selected = themeMode == ThemeMode.DARK,
-                    onClick = { onThemeModeChange(ThemeMode.DARK) },
-                    label = { Text(stringResource(R.string.theme_dark)) },
-                    leadingIcon = {
-                        Icon(Icons.Rounded.DarkMode, contentDescription = null, modifier = Modifier.size(16.dp))
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Message
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { showMessageEdit = true }
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.reminder_message_label), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            reminderMessage.ifEmpty { stringResource(R.string.reminder_default_message) },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2
+                        )
+                    }
+                    Icon(Icons.Rounded.Settings, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         }
+    }
+
+    if (showTimePicker) {
+        val tpConfirm = localizedContext.getString(R.string.confirm)
+        val tpCancel = localizedContext.getString(R.string.cancel)
+        val timeState = rememberTimePickerState(initialHour = reminderHour, initialMinute = reminderMinute)
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.setReminderTime(timeState.hour, timeState.minute)
+                    showTimePicker = false
+                }) { Text(tpConfirm) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) { Text(tpCancel) }
+            },
+            text = { TimePicker(state = timeState) }
+        )
+    }
+
+    if (showMessageEdit) {
+        val msgTitle = localizedContext.getString(R.string.reminder_message_label)
+        val msgPlaceholder = localizedContext.getString(R.string.reminder_default_message)
+        val msgSave = localizedContext.getString(R.string.save)
+        val msgCancel = localizedContext.getString(R.string.cancel)
+        var msg by remember { mutableStateOf(reminderMessage) }
+        AlertDialog(
+            onDismissRequest = { showMessageEdit = false },
+            title = { Text(msgTitle) },
+            text = {
+                OutlinedTextField(
+                    value = msg,
+                    onValueChange = { msg = it },
+                    placeholder = { Text(msgPlaceholder) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.setReminderMessage(msg)
+                    showMessageEdit = false
+                }) { Text(msgSave) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMessageEdit = false }) { Text(msgCancel) }
+            }
+        )
     }
 }

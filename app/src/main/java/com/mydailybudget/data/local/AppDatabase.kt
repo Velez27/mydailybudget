@@ -26,7 +26,7 @@ class Converters {
 
 @Database(
     entities = [TransactionEntity::class, CategoryEntity::class, BudgetEntity::class],
-    version = 3,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -67,28 +67,34 @@ abstract class AppDatabase : RoomDatabase() {
     }
 
     private class PrepopulateCallback : Callback() {
-        override fun onCreate(db: SupportSQLiteDatabase) {
-            super.onCreate(db)
+        override fun onOpen(db: SupportSQLiteDatabase) {
+            super.onOpen(db)
+            val cursor = db.query("SELECT COUNT(*) FROM categories")
+            cursor.moveToFirst()
+            val count = cursor.getInt(0)
+            cursor.close()
+            if (count == 0) {
+                insertDefaults(db)
+            }
+        }
+
+        private fun insertDefaults(db: SupportSQLiteDatabase) {
             val now = System.currentTimeMillis()
 
             val expenseCategories = listOf(
-                Triple("Comida y Hogar", "shopping_cart", "#4CAF50"),
-                Triple("Restaurantes", "restaurant", "#FF9800"),
-                Triple("Transporte", "directions_car", "#2196F3"),
-                Triple("Servicios", "home", "#9C27B0"),
-                Triple("Salud", "local_hospital", "#F44336"),
-                Triple("Entretenimiento", "star", "#E91E63"),
-                Triple("Ropa y Personal", "shopping_bag", "#00BCD4"),
-                Triple("Educación", "menu_book", "#3F51B5"),
-                Triple("Regalos y Donaciones", "card_giftcard", "#FF5722"),
-                Triple("Otros", "more_horiz", "#607D8B")
+                Triple("Renta", "home", "#9C27B0"),
+                Triple("Despensa", "shopping_cart", "#4CAF50"),
+                Triple("Gasolina", "directions_car", "#2196F3"),
+                Triple("Agua", "water_drop", "#00BCD4"),
+                Triple("Luz", "bolt", "#FFC107"),
+                Triple("Internet", "wifi", "#3F51B5"),
+                Triple("Comida", "restaurant", "#FF9800"),
+                Triple("Entretenimiento", "star", "#E91E63")
             )
 
             val incomeCategories = listOf(
                 Triple("Nómina", "account_balance_wallet", "#00C853"),
-                Triple("Freelance", "laptop", "#00BFA5"),
-                Triple("Préstamo / Deuda", "people", "#2979FF"),
-                Triple("Otros Ingresos", "attach_money", "#FFD600")
+                Triple("Freelance", "laptop", "#00BFA5")
             )
 
             expenseCategories.forEach { (name, icon, color) ->
