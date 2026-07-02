@@ -1,5 +1,8 @@
 package com.mydailybudget.ui.components.charts
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +22,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mydailybudget.R
 import com.mydailybudget.ui.theme.ExpenseRed
@@ -100,7 +105,12 @@ private fun BudgetRow(item: BudgetComparison, onClick: () -> Unit) {
     } catch (_: Exception) { MaterialTheme.colorScheme.primary }
 
     val hasBudget = item.budgetAmount > 0
-    val progress = if (hasBudget) (item.actualAmount / item.budgetAmount).toFloat().coerceIn(0f, 1.5f) else 0f
+    val targetProgress = if (hasBudget) (item.actualAmount / item.budgetAmount).toFloat().coerceIn(0f, 1.5f) else 0f
+    val progress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
+        label = "budgetProgress"
+    )
     val barColor = when {
         !hasBudget -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
         progress <= 0.8f -> IncomeGreen
@@ -127,27 +137,40 @@ private fun BudgetRow(item: BudgetComparison, onClick: () -> Unit) {
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(item.categoryName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                Text(
+                    item.categoryName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 if (hasBudget) {
                     Text(
                         "${item.actualAmount.toCurrency()} / ${item.budgetAmount.toCurrency()}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 } else {
                     Text(
                         stringResource(R.string.tap_set_budget),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
             if (hasBudget) {
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     "${(progress * 100).toInt()}%",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = barColor
+                    color = barColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

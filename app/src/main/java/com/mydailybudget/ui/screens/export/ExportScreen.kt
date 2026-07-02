@@ -7,6 +7,7 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mydailybudget.R
+import com.mydailybudget.ui.components.pressScale
 import com.mydailybudget.ui.theme.ExpenseRed
 import com.mydailybudget.ui.theme.IncomeGreen
 import com.mydailybudget.util.toCurrency
@@ -183,9 +185,14 @@ fun ExportContent(
         Spacer(modifier = Modifier.height(24.dp))
 
         // Generate button
+        val generateInteractionSource = remember { MutableInteractionSource() }
         Button(
             onClick = { viewModel.generateReport() },
-            modifier = Modifier.fillMaxWidth().height(52.dp),
+            interactionSource = generateInteractionSource,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .then(generateInteractionSource.pressScale()),
             enabled = transactions.isNotEmpty() && !isGenerating,
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)

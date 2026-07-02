@@ -34,6 +34,8 @@
     <string name="edit_transaction">Editar Transacción</string>
     <string name="delete_transaction">Eliminar Transacción</string>
     <string name="delete_transaction_confirm">¿Estás seguro de que quieres eliminar esta transacción?</string>
+    <string name="transaction_deleted">Transacción eliminada</string>
+    <string name="undo">Deshacer</string>
     <string name="new_category">Nueva</string>
     <string name="category_name">Nombre de categoría</string>
     <string name="icon">Icono</string>

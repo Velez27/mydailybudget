@@ -102,6 +102,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun restoreTransaction(transaction: TransactionEntity) {
+        viewModelScope.launch {
+            transactionRepository.addTransaction(transaction)
+        }
+    }
+
     fun addCategory(category: CategoryEntity) {
         viewModelScope.launch {
             categoryRepository.addCategory(category)

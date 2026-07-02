@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mydailybudget.R
 import com.mydailybudget.data.local.entity.TransactionWithCategory
 import com.mydailybudget.domain.model.TransactionType
+import com.mydailybudget.ui.components.AnimatedListItem
 import com.mydailybudget.ui.components.TransactionItem
 import com.mydailybudget.ui.theme.ExpenseRed
 import com.mydailybudget.ui.theme.IncomeGreen
@@ -52,6 +53,7 @@ import java.util.Locale
 fun CalendarContent(
     viewModel: CalendarViewModel,
     onTransactionClick: (TransactionWithCategory) -> Unit,
+    onDeleteTransaction: (TransactionWithCategory) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val currentMonth by viewModel.currentMonth.collectAsStateWithLifecycle()
@@ -112,8 +114,15 @@ fun CalendarContent(
                     }
                 }
             } else {
-                items(selectedDateTransactions, key = { it.transaction.id }) { item ->
-                    TransactionItem(item = item, onClick = { onTransactionClick(item) })
+                itemsIndexed(selectedDateTransactions, key = { _, item -> item.transaction.id }) { index, item ->
+                    AnimatedListItem(index = index) {
+                        TransactionItem(
+                            item = item,
+                            modifier = Modifier.animateItem(),
+                            onClick = { onTransactionClick(item) },
+                            onDelete = { onDeleteTransaction(item) }
+                        )
+                    }
                 }
             }
         }

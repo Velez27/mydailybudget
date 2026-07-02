@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.mydailybudget.R
 
 enum class BottomNavTab(
@@ -46,7 +47,13 @@ fun BottomNavBar(
                         contentDescription = stringResource(tab.labelResId)
                     )
                 },
-                label = { Text(stringResource(tab.labelResId)) },
+                label = {
+                    Text(
+                        text = stringResource(tab.labelResId),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.primary,
                     selectedTextColor = MaterialTheme.colorScheme.primary,

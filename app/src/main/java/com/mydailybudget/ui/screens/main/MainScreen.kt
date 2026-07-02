@@ -12,10 +12,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
@@ -25,6 +30,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -37,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -48,9 +55,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mydailybudget.R
 import com.mydailybudget.data.local.ThemeMode
+import com.mydailybudget.data.local.entity.TransactionWithCategory
 import com.mydailybudget.ui.components.AddTransactionSheet
 import com.mydailybudget.ui.components.BottomNavBar
 import com.mydailybudget.ui.components.BottomNavTab
+import com.mydailybudget.ui.components.pressScale
 import com.mydailybudget.ui.screens.calendar.CalendarContent
 import com.mydailybudget.ui.screens.calendar.CalendarViewModel
 import com.mydailybudget.ui.screens.export.ExportContent
@@ -67,6 +76,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,9 +98,32 @@ fun MainScreen(
     var selectedTab by remember { mutableStateOf(BottomNavTab.HOME) }
     var showAddTransaction by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
-    var editingTransaction by remember { mutableStateOf<com.mydailybudget.data.local.entity.TransactionWithCategory?>(null) }
+    var editingTransaction by remember { mutableStateOf<TransactionWithCategory?>(null) }
+    var isRefreshing by remember { mutableStateOf(false) }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val deletedLabel = stringResource(R.string.transaction_deleted)
+    val undoLabel = stringResource(R.string.undo)
+
+    val fabInteractionSource = remember { MutableInteractionSource() }
+
+    fun deleteWithUndo(item: TransactionWithCategory) {
+        viewModel.deleteTransaction(item.transaction)
+        coroutineScope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = deletedLabel,
+                actionLabel = undoLabel,
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.restoreTransaction(item.transaction)
+            }
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -130,6 +164,8 @@ fun MainScreen(
             if (selectedTab == BottomNavTab.HOME) {
                 FloatingActionButton(
                     onClick = { showAddTransaction = true },
+                    interactionSource = fabInteractionSource,
+                    modifier = fabInteractionSource.pressScale(),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
@@ -140,16 +176,30 @@ fun MainScreen(
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         when (selectedTab) {
-            BottomNavTab.HOME -> HomeContent(
-                totalIncome = totalIncome,
-                totalExpenses = totalExpenses,
-                recentTransactions = recentTransactions,
-                onTransactionClick = { editingTransaction = it },
+            BottomNavTab.HOME -> PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = {
+                    coroutineScope.launch {
+                        isRefreshing = true
+                        delay(500)
+                        isRefreshing = false
+                    }
+                },
                 modifier = Modifier.padding(padding)
-            )
+            ) {
+                HomeContent(
+                    totalIncome = totalIncome,
+                    totalExpenses = totalExpenses,
+                    recentTransactions = recentTransactions,
+                    onTransactionClick = { editingTransaction = it },
+                    onDeleteTransaction = { deleteWithUndo(it) },
+                    onAddClick = { showAddTransaction = true }
+                )
+            }
             BottomNavTab.CALENDAR -> CalendarContent(
                 viewModel = calendarViewModel,
                 onTransactionClick = { editingTransaction = it },
+                onDeleteTransaction = { deleteWithUndo(it) },
                 modifier = Modifier.padding(padding)
             )
             BottomNavTab.STATISTICS -> StatisticsContent(

@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -287,6 +288,7 @@ fun AddTransactionSheet(
             Spacer(modifier = Modifier.height(24.dp))
 
             // Save / Update
+            val saveInteractionSource = remember { MutableInteractionSource() }
             Button(
                 onClick = {
                     val amount = amountText.toDoubleOrNull() ?: return@Button
@@ -297,9 +299,11 @@ fun AddTransactionSheet(
                     }
                     onDismiss()
                 },
+                interactionSource = saveInteractionSource,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .height(52.dp)
+                    .then(saveInteractionSource.pressScale()),
                 enabled = isValid,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
